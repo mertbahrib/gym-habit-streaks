@@ -1,0 +1,9 @@
+data/
+__pycache__/
+.spyproject/
+*.twbr
+tableau/~*
+tableau/*.twb
+SONUCLAR.md
+Thumbs.db
+desktop.ini
