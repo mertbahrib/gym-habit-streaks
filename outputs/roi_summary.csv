@@ -1,0 +1,12 @@
+metric,value
+members_at_week4,1000.0
+contacted,300.20920502092054
+contacted_who_would_break,225.94142259414227
+precision,0.7526132404181185
+breaks_prevented,22.594142259414227
+member_months_gained,237.23849372384933
+cost_member_months,150.10460251046027
+net_member_months,87.13389121338906
+roi,0.5804878048780483
+breakeven_uplift_targeted,0.06327160493827161
+breakeven_uplift_random,0.10027270820222363
