@@ -2,6 +2,8 @@ import matplotlib.pyplot as plt
 import matplotlib.ticker as mtick
 import numpy as np
 import pandas as pd
+from statsmodels.stats.power import NormalIndPower
+from statsmodels.stats.proportion import proportion_effectsize
 
 from common import DATA, FLAG_SHARE, OUT, PER, SEED
 from style import CORAL, GREY, LIGHT, NAVY, SAND, footer, save, subtitle
@@ -48,6 +50,8 @@ months_gained = would_break * UPLIFT * VALUE_MONTHS
 cost = contacts * COST_SHARE
 breakeven_targeted = COST_SHARE / (precision * VALUE_MONTHS)
 breakeven_random = COST_SHARE / (base_rate * VALUE_MONTHS)
+effect = proportion_effectsize(precision, precision * (1 - UPLIFT))
+ab_test_n = np.ceil(NormalIndPower().solve_power(effect, alpha=0.05, power=0.8))
 
 summary = pd.DataFrame([
     ["members_at_week4", PER],
@@ -61,6 +65,8 @@ summary = pd.DataFrame([
     ["roi", (months_gained - cost) / cost],
     ["breakeven_uplift_targeted", breakeven_targeted],
     ["breakeven_uplift_random", breakeven_random],
+    ["ab_test_n_per_group", ab_test_n],
+    ["ab_test_members_at_week4", np.ceil(2 * ab_test_n / FLAG_SHARE)],
 ], columns=["metric", "value"])
 summary.to_csv(OUT / "roi_summary.csv", index=False)
 

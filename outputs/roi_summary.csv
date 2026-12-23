@@ -10,3 +10,5 @@ net_member_months,85.9456635318704
 roi,0.5731707317073169
 breakeven_uplift_targeted,0.06356589147286823
 breakeven_uplift_random,0.10037759597230965
+ab_test_n_per_group,572.0
+ab_test_members_at_week4,3814.0
