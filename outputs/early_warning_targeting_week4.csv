@@ -1,0 +1,7 @@
+metric,value
+flagged_n,287.0
+base_rate,0.47439916405433646
+precision_model,0.7491289198606271
+precision_fewest_active_days,0.7282229965156795
+flagged_with_empty_last_week,0.4843205574912892
+precision_model_active_last_week,0.6621621621621622

@@ -5,7 +5,7 @@ import pandas as pd
 from statsmodels.duration.survfunc import SurvfuncRight, survdiff
 
 from common import DATA, MAC_POINTS, OUT, km_curve
-from style import CORAL, GREY, MAC, NAVY, SAND, TEAL, footer, save, subtitle
+from style import CORAL, GREY, NAVY, SAND, TEAL, footer, save, subtitle
 
 HORIZON = 52
 BLOCKS = [(1, 1), (2, 6), (7, 12), (13, 26), (27, 52)]
@@ -61,7 +61,7 @@ ax.set_ylabel("Share still on an unbroken streak")
 ax.set_title("Half of the users had broken their first streak by week 8")
 subtitle(ax, f"Streak = an active day every week, one empty week allowed; two empty weeks end it · n = {len(users):,} users")
 ax.legend(loc="upper right", fontsize=9)
-footer(fig, MAC)
+footer(fig)
 save(fig, "01_streak_survival.png")
 
 fig, ax = plt.subplots(figsize=(9, 4.6))

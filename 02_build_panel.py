@@ -27,6 +27,8 @@ df = df[df["sport"] != "bike (transport)"]
 n2 = len(df)
 df = df[df["duration_s"].between(MIN_DURATION_S, MAX_DURATION_S)]
 n3 = len(df)
+df = df.drop_duplicates(subset=["user_id", "start_utc"])
+n4 = len(df)
 
 
 def drop_isolated_start(dates):
@@ -40,7 +42,7 @@ def drop_isolated_start(dates):
 starts = df.groupby("user_id")["date"].apply(lambda s: drop_isolated_start(s.values)).rename("start")
 df = df.join(starts, on="user_id")
 df = df[df["date"] >= df["start"]]
-n4 = len(df)
+n5 = len(df)
 
 df["week"] = (df["date"] - df["start"]).dt.days // 7
 df["sport_group"] = df["sport"].map(SPORT_GROUPS).fillna("Other")
@@ -100,7 +102,8 @@ print(f"Workouts in raw file:              {n0:,}")
 print(f"After date window 2008-2015:       {n1:,}")
 print(f"After removing bike commutes:      {n2:,}")
 print(f"After 5 min - 12 h duration rule:  {n3:,}")
-print(f"After isolated-start rule:         {n4:,}")
+print(f"After removing duplicate starts:   {n4:,}")
+print(f"After isolated-start rule:         {n5:,}")
 print(f"Users:                             {len(users):,}")
 print(f"Streaks broken (events):           {users['streak_broken'].sum():,}")
 print(f"Streaks censored:                  {(1 - users['streak_broken']).sum():,}")

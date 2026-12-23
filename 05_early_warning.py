@@ -85,6 +85,10 @@ perf.to_csv(OUT / "early_warning_performance.csv", index=False)
 logit = smf.logit("broke ~ " + " + ".join(FEATURES), data=focus).fit(disp=0)
 odds = pd.DataFrame({"odds_ratio": np.exp(logit.params), "low": np.exp(logit.conf_int()[0]),
                      "high": np.exp(logit.conf_int()[1]), "p_value": logit.pvalues}).drop("Intercept")
+odds["sd"] = focus[FEATURES].std()
+odds.loc["female", "sd"] = 1
+for col in ["odds_ratio", "low", "high"]:
+    odds[col + "_sd"] = odds[col] ** odds["sd"]
 odds.to_csv(OUT / "early_warning_odds_ratios_week4.csv")
 
 focus["decile"] = pd.qcut(focus["risk"].rank(method="first"), 10, labels=range(1, 11))
@@ -97,6 +101,17 @@ flagged = focus["risk"] >= focus["risk"].quantile(1 - FLAG_SHARE)
 captured = focus.loc[flagged, "broke"].sum() / focus["broke"].sum()
 precision = focus.loc[flagged, "broke"].mean()
 base_rate = focus["broke"].mean()
+fewest_days = focus["active_days"].rank(method="first") <= flagged.sum()
+active = focus["active_last_week"]
+targeting = pd.DataFrame([
+    ["flagged_n", flagged.sum()],
+    ["base_rate", base_rate],
+    ["precision_model", precision],
+    ["precision_fewest_active_days", focus.loc[fewest_days, "broke"].mean()],
+    ["flagged_with_empty_last_week", (~active[flagged]).mean()],
+    ["precision_model_active_last_week", focus.loc[flagged & active, "broke"].mean()],
+], columns=["metric", "value"])
+targeting.to_csv(OUT / "early_warning_targeting_week4.csv", index=False)
 streak = perf[perf["target"] == "streak break"]
 
 fig, ax = plt.subplots(figsize=(9, 5.2))
@@ -148,13 +163,13 @@ subtitle(ax, f"Out-of-fold predictions, n = {len(focus):,} · bars = observed, b
 footer(fig)
 save(fig, "08_risk_deciles.png")
 
-odds = odds.sort_values("odds_ratio")
+odds = odds.sort_values("odds_ratio_sd")
 fig, ax = plt.subplots(figsize=(9, 4.6))
 y_pos = np.arange(len(odds))
-point_colors = [CORAL if lo > 1 else NAVY if hi < 1 else GREY for lo, hi in zip(odds["low"], odds["high"])]
-ax.hlines(y_pos, odds["low"], odds["high"], color=point_colors, lw=2.5)
-ax.scatter(odds["odds_ratio"], y_pos, s=80, color=point_colors, edgecolor="white", lw=1.5, zorder=5)
-for yi, (orr, hi, p) in enumerate(zip(odds["odds_ratio"], odds["high"], odds["p_value"])):
+point_colors = [CORAL if lo > 1 else NAVY if hi < 1 else GREY for lo, hi in zip(odds["low_sd"], odds["high_sd"])]
+ax.hlines(y_pos, odds["low_sd"], odds["high_sd"], color=point_colors, lw=2.5)
+ax.scatter(odds["odds_ratio_sd"], y_pos, s=80, color=point_colors, edgecolor="white", lw=1.5, zorder=5)
+for yi, (orr, hi, p) in enumerate(zip(odds["odds_ratio_sd"], odds["high_sd"], odds["p_value"])):
     p_text = "p < 0.001" if p < 0.001 else f"p = {p:.2f}"
     ax.text(max(hi, 1) * 1.05, yi, f"{orr:.2f}  ({p_text})", va="center", fontsize=9)
 ax.axvline(1, color=GREY, lw=1)
@@ -162,19 +177,20 @@ ax.set_xscale("log")
 ax.set_xticks([0.5, 1, 2, 4])
 ax.xaxis.set_major_formatter(mtick.FuncFormatter(lambda v, _: f"{v:g}"))
 ax.xaxis.set_minor_formatter(mtick.NullFormatter())
-ax.set_xlim(0.4, 8)
+ax.set_xlim(0.4, 4)
 ax.set_yticks(y_pos, [SIGNAL_LABELS[i] for i in odds.index])
 ax.grid(axis="x", color="#E6E6E6")
 ax.grid(axis="y", visible=False)
 ax.set_xlabel(f"Odds ratio for breaking the streak by week {MILESTONE} (log scale, 95% CI)")
-ax.set_title("Time since the last workout is the strongest early warning sign")
-subtitle(ax, f"Unpenalised logistic regression after the first {FOCUS} weeks · coral = higher risk, navy = lower, "
-             "grey = CI includes 1")
+ax.set_title("Few active days and a recent gap are the two clear warning signs")
+subtitle(ax, f"Logistic regression after {FOCUS} weeks, odds ratio per standard deviation · coral = higher risk, "
+             "navy = lower, grey = CI includes 1")
 footer(fig)
 save(fig, "09_warning_signs.png")
 
 print(perf.round(3).to_string(index=False))
 print(odds.round(3).to_string())
+print(targeting.round(3).to_string(index=False))
 print(deciles.round(3).to_string())
 print(f"weeks_since_last at week {FOCUS}: min {focus['weeks_since_last'].min():.2f}, max {focus['weeks_since_last'].max():.2f}")
 print(f"Flag top {FLAG_SHARE:.0%}: holds {captured:.1%} of breaks, precision {precision:.1%}, base rate {base_rate:.1%}")

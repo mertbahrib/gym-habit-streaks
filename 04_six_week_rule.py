@@ -10,7 +10,7 @@ from statsmodels.duration.survfunc import SurvfuncRight, survdiff
 from statsmodels.stats.proportion import proportion_confint
 
 from common import DATA, EARLY_WEEKS, MAC_RULE, MILESTONE, OUT, SEED, km_curve
-from style import CORAL, GREY, LIGHT, MAC, NAVY, SAND, footer, save, subtitle
+from style import CORAL, GREY, LIGHT, NAVY, SAND, footer, save, subtitle
 
 LANDMARK = EARLY_WEEKS
 MAX_DAYS = 42
@@ -37,8 +37,8 @@ def cdf_gap(days, survived):
     return ecdf(days[survived == 0]) - ecdf(days[survived == 1])
 
 
-def cox_hr(data, term):
-    fit = PHReg.from_formula(f"time_after ~ {term} + {COVARIATES}", data=data,
+def cox_hr(data, term, covariates=COVARIATES):
+    fit = PHReg.from_formula(f"time_after ~ {term} + {covariates}", data=data,
                              status=data["event"].values, ties="efron").fit()
     i = fit.model.exog_names.index(term)
     low, high = np.exp(fit.conf_int()[i])
@@ -73,6 +73,7 @@ lm = landmark_set(users, "streak_weeks", "streak_broken")
 chi2_lm, p_lm = survdiff(lm["time_after"].values, lm["event"].values, lm["meets_rule"].values)
 hr, hr_low, hr_high, p_hr = cox_hr(lm, "meets_rule")
 hr_day, hr_day_low, hr_day_high, _ = cox_hr(lm, "active_days_6w")
+hr_extra, _, _, p_extra = cox_hr(lm, "meets_rule", "active_days_6w + " + COVARIATES)
 
 pieces = []
 for a, b, name in WINDOWS:
@@ -80,7 +81,11 @@ for a, b, name in WINDOWS:
     part["event"] = ((part["event"] == 1) & (part["time_after"] <= b)).astype(int)
     part["time_after"] = np.minimum(part["time_after"], b) - a
     h, low, high, p = cox_hr(part, "meets_rule")
-    pieces.append({"window": name, "n": len(part), "events": part["event"].sum(), "hr": h, "low": low, "high": high, "p": p})
+    d, d_low, d_high, d_p = cox_hr(part, "active_days_6w")
+    pieces.append({"window": name, "n": len(part), "events": part["event"].sum(),
+                   "events_below_rule": part.loc[part["meets_rule"] == 0, "event"].sum(),
+                   "hr": h, "low": low, "high": high, "p": p,
+                   "hr_per_day": d, "low_per_day": d_low, "high_per_day": d_high, "p_per_day": d_p})
 pieces = pd.DataFrame(pieces)
 
 sensitivity = []
@@ -131,6 +136,8 @@ results = pd.DataFrame([
     ["hr_per_active_day", hr_day],
     ["hr_per_active_day_ci_low", hr_day_low],
     ["hr_per_active_day_ci_high", hr_day_high],
+    ["hr_meets_rule_given_days", hr_extra],
+    ["hr_meets_rule_given_days_p", p_extra],
     ["milestone_n", len(dr)],
     ["or_week17_per_active_day", or_day],
     ["or_week17_per_active_day_ci_low", or_day_low],
@@ -168,7 +175,7 @@ ax.set_ylabel("Cumulative share of users")
 ax.set_title("The MACFit method lands on 9-11 active days here too")
 subtitle(ax, "Cumulative distributions of early activity; the threshold is where the two curves are furthest apart")
 ax.legend(loc="center right", fontsize=9)
-footer(fig, MAC)
+footer(fig)
 save(fig, "04_threshold_replication.png")
 
 fig, ax = plt.subplots(figsize=(9, 5.2))
@@ -192,7 +199,7 @@ subtitle(ax, f"Users still on streak after week {LANDMARK} (n = {len(dr):,}) · 
              f"odds ratio per active day {or_day:.2f} ({or_day_low:.2f}-{or_day_high:.2f}) · "
              f"a spline fits no better (AIC {spline.aic:.0f} vs {linear.aic:.0f})")
 ax.legend(loc="lower right", fontsize=9)
-footer(fig, MAC)
+footer(fig)
 save(fig, "05_dose_response.png")
 
 ticks = [6, 12, 17, 26, 39, 52]
@@ -207,8 +214,8 @@ for row, (flag, color, name) in enumerate(groups):
         ax.text(t, -0.2 - 0.06 * row, f"{(g['time_after'] >= t - LANDMARK).sum():,}", transform=ax.get_xaxis_transform(),
                 ha="center", fontsize=8.5, color=color)
 ax.text(LANDMARK - 1.2, -0.2, "at risk", transform=ax.get_xaxis_transform(), ha="right", fontsize=8.5, color=GREY)
-box = "\n".join(f"{r['window']}: HR {r['hr']:.2f} ({r['low']:.2f}-{r['high']:.2f})" for _, r in pieces.iterrows())
-ax.text(0.98, 0.97, f"Cox hazard ratio, ≥9 vs <9 days\nadjusted for gender and activity\n{box}",
+box = "\n".join(f"{r['window']}: {r['hr_per_day']:.3f} ({r['low_per_day']:.3f}-{r['high_per_day']:.3f})" for _, r in pieces.iterrows())
+ax.text(0.98, 0.97, f"Cox hazard ratios, adjusted for gender and activity\n≥9 vs <9 days: {hr:.2f} ({hr_low:.2f}-{hr_high:.2f})\n\nPer extra active day\n{box}",
         transform=ax.transAxes, ha="right", va="top", fontsize=9, bbox=dict(boxstyle="round,pad=0.5", fc=LIGHT, ec="none"))
 ax.set_xlim(LANDMARK, 52)
 ax.set_ylim(0, 1.02)
@@ -216,10 +223,10 @@ ax.set_xticks(ticks)
 ax.yaxis.set_major_formatter(mtick.PercentFormatter(1.0))
 ax.set_xlabel("Weeks since first workout")
 ax.set_ylabel(f"Still on streak (given on streak after week {LANDMARK})")
-ax.set_title("Hitting the rule early helps most in weeks 7-12")
+ax.set_title("Users who met the rule kept their streaks going longer")
 subtitle(ax, f"Landmark analysis: only users whose streak was still going after week {LANDMARK} · log-rank p = {p_lm:.4f}")
 ax.legend(loc="lower left", fontsize=9)
-footer(fig, MAC)
+footer(fig)
 fig.subplots_adjust(bottom=0.2)
 save(fig, "06_landmark_km.png")
 

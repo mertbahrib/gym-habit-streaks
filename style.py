@@ -11,9 +11,6 @@ GREY = "#8A8F98"
 LIGHT = "#E9ECF1"
 INK = "#2B2B2B"
 
-SOURCE = "Data: Endomondo workouts from FitRec (Ni, Muhlstein & McAuley, WWW 2019)  ·  Analysis: Mert Bahri Bekar"
-MAC = "MACFit benchmark: Demirci, Tüzün, Ün, Sönmez & Varol, arXiv:2501.01779 (2025)"
-
 installed = {f.name for f in font_manager.fontManager.ttflist}
 FONT = next((f for f in ["Segoe UI", "Inter", "Helvetica", "Arial"] if f in installed), "DejaVu Sans")
 
@@ -51,9 +48,8 @@ def subtitle(ax, text):
     ax.text(0, 1.03, text, transform=ax.transAxes, fontsize=10, color="#555555")
 
 
-def footer(fig, extra=None):
-    text = SOURCE if extra is None else SOURCE + "\n" + extra
-    fig.text(0.01, -0.04, text, fontsize=7.5, color=GREY, va="top")
+def footer(fig):
+    fig.text(0.01, -0.04, "Analysis: Mert Bahri Bekar", fontsize=7.5, color=GREY, va="top")
 
 
 def save(fig, name):

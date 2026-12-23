@@ -20,10 +20,10 @@ PER = 1000
 SEED = 2026
 
 SIGNAL_LABELS = {
-    "active_days": "+1 active day",
-    "active_weeks": "+1 active week",
-    "weeks_since_last": "+1 week since last workout",
-    "minutes_30": "+30 min per active day",
+    "active_days": "Active days",
+    "active_weeks": "Active weeks",
+    "weeks_since_last": "Time since last workout",
+    "minutes_30": "Minutes per active day",
     "female": "Female vs male",
 }
 

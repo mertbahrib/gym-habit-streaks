@@ -27,13 +27,14 @@ random = roi[["share_contacted", "contacts_per_1000", "breaks_reached_random_per
 pd.concat([targeted, random]).to_csv(TAB / "roi_curve.csv", index=False)
 
 odds = pd.read_csv(OUT / "early_warning_odds_ratios_week4.csv", index_col=0)
+odds = odds[["odds_ratio_sd", "low_sd", "high_sd", "p_value"]].rename(columns=lambda c: c.removesuffix("_sd"))
 odds["signal"] = odds.index.map(SIGNAL_LABELS)
 odds["direction"] = np.where(odds["low"] > 1, "Raises risk", np.where(odds["high"] < 1, "Lowers risk", "CI includes 1"))
 odds.to_csv(TAB / "warning_signs.csv", index=False)
 
 users = pd.read_csv(DATA / "users.csv")
 broken = users[users["streak_broken"] == 1]
-pieces = pd.read_csv(OUT / "landmark_hr_by_window.csv").set_index("window")
+rule = pd.read_csv(OUT / "six_week_rule_results.csv").set_index("metric")["value"]
 perf = pd.read_csv(OUT / "early_warning_performance.csv").query("landmark == 4 and target == 'streak break'").set_index("model")
 roi_summary = pd.read_csv(OUT / "roi_summary.csv").set_index("metric")["value"]
 kpis = pd.DataFrame([{
@@ -43,7 +44,7 @@ kpis = pd.DataFrame([{
     "on_streak_week17": curve.loc[curve["week"] == 17, "survival"].iloc[0],
     "week1_break_risk": hazard.loc[hazard["week"] == 1, "hazard"].iloc[0],
     "returned_after_break": (broken["active_days_after_break"] > 0).mean(),
-    "hr_weeks_7_12": pieces.loc["weeks 7-12", "hr"],
+    "hr_meets_rule": rule["hr_meets_rule"],
     "auc_week4": perf.loc["Full model", "auc"],
     "auc_week4_active_last_week": perf.loc["Full model, active in the last week", "auc"],
     "precision_top30": roi_summary["precision"],

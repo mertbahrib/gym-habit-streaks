@@ -10,8 +10,6 @@ VALUE_MONTHS = 21.9 - 11.4
 COST_SHARE = 0.5
 UPLIFT = 0.10
 N_BOOT = 500
-HFA = ("Value of a prevented break, upper end: 21.9 vs 11.4 months median tenure for members averaging "
-       "≥2 vs <0.8 visits a week in their first 12 weeks\n(HFA Global Retention Report 2026, as reported by Athletech News)")
 rng = np.random.default_rng(SEED)
 
 scores = pd.read_csv(DATA / "risk_week4.csv")
@@ -97,7 +95,7 @@ ax.set_title("Net value of outreach under the base-case assumptions")
 subtitle(ax, f"Scenario: contact = {COST_SHARE} monthly fee · {UPLIFT:.0%} lower break risk · "
              f"prevented break = {VALUE_MONTHS:.1f} months · band = 95% bootstrap CI")
 ax.legend(loc="lower left", fontsize=9)
-footer(fig, HFA)
+footer(fig)
 save(fig, "10_targeting_curve.png")
 
 fig, ax = plt.subplots(figsize=(9, 5.4))
@@ -112,7 +110,7 @@ ax.plot(base["value_months"], base["uplift_random"] * 100, color=SAND, lw=2.6, l
 end = base.iloc[-1]
 ax.text(end["value_months"] + 0.15, end["uplift_random"] * 100, f"random, cost {COST_SHARE:g}", va="center", fontsize=8.5, color="#8A6D2B")
 ax.scatter(VALUE_MONTHS, UPLIFT * 100, s=80, marker="D", color="white", edgecolor="#2B2B2B", lw=1.4, zorder=5)
-ax.annotate(f"Base case: {UPLIFT:.0%} effect, {VALUE_MONTHS:.1f} months\nrandom outreach exactly breaks even here",
+ax.annotate(f"Base case: {UPLIFT:.0%} effect, {VALUE_MONTHS:.1f} months\nrandom outreach roughly breaks even here",
             xy=(VALUE_MONTHS, UPLIFT * 100), xytext=(8.7, 24.5), fontsize=9, color="#2B2B2B",
             bbox=dict(boxstyle="round,pad=0.4", fc=LIGHT, ec="none"),
             arrowprops=dict(arrowstyle="-", color="#2B2B2B", lw=0.8))
@@ -125,7 +123,7 @@ ax.set_ylabel("Cut in break risk needed to break even (%)")
 ax.set_title("What it takes for outreach to pay for itself")
 subtitle(ax, f"Contacting the riskiest {FLAG_SHARE:.0%} · cost per contact in monthly fees · "
              f"targeting lowers the bar by a factor of {precision / base_rate:.2f}")
-footer(fig, HFA)
+footer(fig)
 save(fig, "11_breakeven_map.png")
 
 print(summary.round(3).to_string(index=False))
