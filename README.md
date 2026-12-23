@@ -30,6 +30,25 @@ public, so I re-ran the paper's streak and threshold analyses on Endomondo worko
   out-of-fold AUC of 0.75. Counting active days alone already gives 0.73. The two clear signals are few active days
   (odds ratio 0.54 per standard deviation) and a longer time since the last workout (1.69 per standard deviation).
 
+## What I would suggest to a gym
+
+These are Endomondo users, not gym members, so I would treat the points below as things to test on check-in data.
+
+1. **Contact new members after their first empty week.** 23% of users broke their streak right after week 1, before
+   any four-week score could flag them. One missed week is still a pause; the second one ends the streak.
+2. **Start with a simple list, not a model.** After four weeks, sort the members who are still active by number of
+   visits and start with the lowest 30%. In this data 73% of that group broke their streak, against 75% for the
+   model's pick and 47% on average. The model can wait until the simple list has proved useful.
+3. **Use 9 visits as a first goal, not a finish line.** At week 17, 47% of users with 9-11 early active days
+   were still on streak, against 59% with 12-14 and 74% with 18-23. "Twice a week" (12 visits in six weeks) is easy
+   to remember and a reasonable next goal to test.
+4. **Run an A/B test before rolling anything out.** Take the riskiest 30% after four weeks, contact a random half and
+   compare the two halves at week 17. Detecting a 10% cut in break risk needs about 570 members per group, or roughly
+   3,800 members who are still on their streak at week 4 (80% power, 5% significance). In the scenario below,
+   outreach pays for itself from a cut of about 6%.
+5. **Track cancellations next to visits.** Most broken streaks here were pauses, so the next question for a gym is
+   which pauses turn into cancelled memberships. This data can't answer that; membership records can.
+
 ## Notes on the threshold method
 
 The paper picks the threshold by comparing the early visit counts of members whose streak ended within six weeks
